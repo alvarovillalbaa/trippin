@@ -61,7 +61,7 @@ function harness(initial = trip.initialWorkspace()) {
     getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes.push({ key, value }); values.set(key, value); },
     removeItem: key => values.delete(key) };
   accounts.saveAccountWorkspace(storage, null, initial); writes.length = 0;
-  const scope = { ...trip, ...accounts, localStorage: storage, auth: { user: null }, workspace: initial,
+  const scope = { ...trip, ...accounts, localStorage: storage, browserUser: null, workspace: initial,
     epoch: { current: 0 }, backupReadGeneration: { current: 0 },
     working: { current: false }, Uint8Array, Error,
     setWorkspace: value => { states.push(value); scope.workspace = value; }, setInTrip: value => views.push(value),
@@ -104,7 +104,7 @@ test('an existing account epoch change refuses a late read before any write', as
   assert.equal(h.writes.length, 0); assert.equal(h.states.length, 0);
 });
 
-for (const form of ['trip', 'login', 'signup']) test(`opening the ${form} form cancels a late backup without replacing its draft`, async () => {
+for (const form of ['trip']) test(`opening the ${form} form cancels a late backup without replacing its draft`, async () => {
   const h = harness(), a = file(plan('Superseded backup')), first = h.read(a);
   h.actions.showForm(form); a.finish(); await first.done;
   assert.equal(h.writes.length, 0); assert.equal(h.states.length, 0);

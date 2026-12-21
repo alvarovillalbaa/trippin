@@ -28,7 +28,7 @@ const declarations = new Map(component.body.statements.filter(ts.isVariableState
 const names = ['persistCurrentWorkspace', 'leaveWorkspace', 'leaveWithoutSaving', 'exportBackup'];
 for (const name of names) assert.ok(declarations.get(name) && ts.isArrowFunction(declarations.get(name)), `Use the actual ${name} callback.`);
 const navigation = new Map(), skips = [];
-const destinations = new Map([['Trippin home', 'home'], ['Your trips', 'home'], ['Log out', 'logout'], ['Sign in', 'home'], ['Check account status', 'status']]);
+const destinations = new Map([['Trippin home', 'home'], ['Your trips', 'home']]);
 function findControls(node) {
   if (ts.isJsxElement(node)) {
     const opening = node.openingElement;
@@ -52,19 +52,19 @@ function findControls(node) {
 findControls(component);
 assert.equal(navigation.size, destinations.size); assert.equal(skips.length, 1);
 const returned = component.body.statements.find(ts.isReturnStatement)?.expression;
-assert.ok(returned && ts.isJsxFragment(returned), 'The account status must remain outside the editor subtree.');
+assert.ok(returned && ts.isJsxFragment(returned), 'The restore status must remain outside the editor subtree.');
 const editor = returned.children.find(node => ts.isJsxElement(node) && node.openingElement.attributes.properties.some(item =>
   ts.isJsxAttribute(item) && item.name.text === 'className' && item.initializer && ts.isStringLiteral(item.initializer)
     && item.initializer.text === 'app-shell consumer-workspace'));
 assert.ok(editor, 'Find the actual editable workspace subtree.');
 const editorAttribute = name => editor.openingElement.attributes.properties.find(item => ts.isJsxAttribute(item) && item.name.text === name)?.initializer?.expression;
 const inert = editorAttribute('inert'), busy = editorAttribute('aria-busy');
-assert.ok(inert && busy, 'The editor exposes its pending account state.');
+assert.ok(inert && busy, 'The editor exposes its pending restore state.');
 const status = returned.children.find(node => ts.isJsxExpression(node) && node.expression && ts.isBinaryExpression(node.expression)
-  && node.expression.left.getText(ast) === 'accountBusy' && ts.isJsxElement(node.expression.right)
+  && node.expression.left.getText(ast) === 'restoring' && ts.isJsxElement(node.expression.right)
   && node.expression.right.openingElement.attributes.properties.some(item => ts.isJsxAttribute(item) && item.name.text === 'role'
     && item.initializer && ts.isStringLiteral(item.initializer) && item.initializer.text === 'status'));
-assert.ok(status, 'The pending account live status is a sibling of the inert editor.');
+assert.ok(status, 'The pending restore live status is a sibling of the inert editor.');
 const effects = component.body.statements.filter(ts.isExpressionStatement).map(node => node.expression)
   .filter(node => ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect'
     && node.arguments[1] && ts.isArrayLiteralExpression(node.arguments[1])
@@ -114,14 +114,14 @@ function harness(initial = plan()) {
     ...trip, api, storageKey, localStorage, URL, Error,
     state: initial, workspaceRef: { current: { workspace: initial } },
     pendingPlan: { current: null }, pendingExit: { current: null }, pendingTripEdit: { current: null }, tripEditPending: false, saveError: '', leaveRequested: false,
-    departureGeneration: { current: 0 }, backupReadGeneration: { current: 0 }, ready: true, accountBusy: false,
+    departureGeneration: { current: 0 }, backupReadGeneration: { current: 0 }, ready: true, restoring: false,
     backupInput: { current: { value: 'selected-backup.json' } }, fileInput: { current: { value: 'selected-expenses.csv' } },
     setSaveError: value => { errors.push(value); scope.saveError = value; },
     setError: value => errors.push(value),
     setLeaveRequested: value => { scope.leaveRequested = value; },
     setToast: value => notices.push(value), notify: value => notices.push(value),
     download: (name, data, type) => downloads.push({ name, data, type }),
-    onHome: () => departures.push('home'), onLogout: () => departures.push('logout'), onCheckAccount: () => departures.push('status'),
+    onHome: () => departures.push('home'),
     document: { getElementById: id => ({ focus() { focused.push(id); } }) },
     window: { location, history,
       addEventListener(type, listener) { registrations.push({ type, listener }); listeners.set(type, listener); },
@@ -299,10 +299,10 @@ test('workspace skip navigation moves focus without consuming a pending shared f
   assert.deepEqual(generations(h), [0, 0]);
 });
 
-test('editor interaction is fenced while opening or awaiting an account reply', () => {
+test('editor interaction is fenced while opening or restoring a backup', () => {
   const h = harness();
-  for (const [ready, accountBusy, expected] of [[true, false, false], [false, false, true], [true, true, true], [false, true, true]]) {
-    h.scope.ready = ready; h.scope.accountBusy = accountBusy;
+  for (const [ready, restoring, expected] of [[true, false, false], [false, false, true], [true, true, true], [false, true, true]]) {
+    h.scope.ready = ready; h.scope.restoring = restoring;
     const actual = h.api.editorState();
     assert.equal(actual.inert, expected); assert.equal(actual.busy, expected);
   }

@@ -10,7 +10,7 @@ const ts = createRequire(import.meta.url)(process.env.TRIPPIN_TYPESCRIPT_PATH ||
 const source = readFileSync(new URL('../../components/travel-app.tsx', import.meta.url), 'utf8');
 const ast = ts.createSourceFile('travel-app.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 assert.equal(ast.parseDiagnostics.length, 0);
-let skip, focus;
+let skip;
 function visit(node) {
   if (ts.isJsxOpeningElement(node) && node.tagName.getText(ast) === 'a') {
     const attributes = node.attributes.properties.filter(ts.isJsxAttribute);
@@ -19,13 +19,10 @@ function visit(node) {
       skip = attributes.find(item => item.name.text === 'onClick')?.initializer?.expression;
     }
   }
-  if (ts.isCallExpression(node) && node.expression.getText(ast) === 'useEffect'
-    && node.arguments[1]?.getText(ast) === '[form]') focus = node.arguments[0];
   ts.forEachChild(node, visit);
 }
 visit(ast);
 assert.ok(skip, 'Execute the actual skip callback.');
-assert.ok(focus, 'Execute the actual form-mode focus effect.');
 function callback(node, scope) {
   const result = ts.transpileModule(`module.exports = (${node.getText(ast)});`, {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
@@ -64,19 +61,4 @@ for (const [name, href] of [
     assert.equal(result.status, 'imported');
     assert.equal(result.workspace.trips[0].title, authored.title);
   }
-});
-
-for (const form of ['login', 'signup']) test(`switching to ${form} hands focus to its first enabled field`, () => {
-  let focused = 0;
-  callback(focus, { form, authForm: { current: { querySelector(selector) {
-    assert.equal(selector, 'input:not([disabled])'); return { focus() { focused++; } };
-  } } } })();
-  assert.equal(focused, 1);
-});
-
-test('trip forms and closing account forms keep their own focus behavior', () => {
-  for (const form of ['trip', null]) callback(focus, { form, authForm: { current: { querySelector() {
-    assert.fail('An unrelated form must not move account focus.');
-  } } } })();
-  callback(focus, { form: 'login', authForm: { current: null } })();
 });

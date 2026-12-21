@@ -4,28 +4,19 @@
 > **Project family:** [Web & Creative Apps](https://github.com/alvarovillalbaa#web-and-creative-apps) · **Area:** Travel
 <!-- project-family:end -->
 
-Last updated: 2026-11-19
+## Plan one trip at a time
 
-A flexible travel workspace for the days you have, and the things you stumble into.
+Open the app and choose **Plan your first trip**, or pick a trip saved in this browser. The editor keeps itinerary, reservations, expenses, preferences and daily allowances together. There is no signup, login, trip database or public directory. Use **Your profile → Export backup** before switching devices or clearing site data.
 
-The current local iteration opens on a consumer landing page with signup/login and an empty travel space. No fictional profile or sample trips are created for new users. Plans, reservations and the full budget live inside the selected trip; daily food/transport allowances are now trip-specific. Each day has ordered, multi-stop Google Maps links. The standalone Discover page and desktop sidebar are removed; trip-specific events and shared-trip management remain available.
+- Plan without any Supabase or Redis configuration. Existing browser trips stay in their original localStorage namespace. Older account-specific trips stay separate. See [the transition guide](docs/browser-edition.md) before upgrading an existing deployment.
+- Share a snapshot link or download a plan. Anyone with the link can read the included itinerary. Review its text first. Booking references and expenses are omitted.
+- Maps, weather, event discovery, the optional assistant and other integrations can make network requests. Browser-local trip storage does not imply offline maps or on-device model execution.
 
-The [current release status](docs/results/2026/11-16/consumer-release-status.md#current-status) separates source-specific acceptance, deployment and provider proof. The consumer edition is live through [PR #3](https://github.com/alvarovillalbaa/trippin/pull/3). Preview and production Next/Eve builds pass; actual homepage and hosted Auth API checks pass. The latest confirmation/recovery packet's93 controls and two native journeys remain closed at their accepted source. [Real-provider hosted browser sessions](docs/results/2026/11-18/hosted-auth-sessions.md) now pass on desktop and narrow touch-emulated Chromium.
+Use Node 24, then run `npm ci` and `npm run dev`. For integration details see [the product contract](docs/product.md), [providers](docs/providers.md), [sandbox bank](docs/bank.md) and [Eve](docs/eve.md). Keep provider secrets on the server.
 
-[Account setup](docs/accounts.md) explains the Supabase Auth adapter, HttpOnly sessions, separate account/guest browser storage and lossless recovery. Actual hosted signup, direct signed email, login, native-cookie reload, provider renewal and logout pass. An earlier controlled confirmation found its token already consumed; that earlier cause remains unknown. The [fresh native signup and controlled confirmation-link packet](docs/results/2026/11-19/hosted-auth-confirmation.md) now passes both stages with complete redirect interception and confirmed local session cleanup.
+## Previous release evidence
 
-The [consumer delivery summary](docs/results/2026/11-19/consumer-completion.md) maps the requested behavior, reliability repairs, rendered account-feedback improvements and source-specific proof.
-
-Built with Next.js, React, Leaflet/OpenStreetMap, and Vercel EVE. Node 24 is required by EVE.
-
-```sh
-npm ci
-npm run dev
-```
-
-Live app: **[trippin-theta.vercel.app](https://trippin-theta.vercel.app/)**.
-
-`npm run build` creates the production application. `npm run check` checks the TypeScript contracts. Read [the product contract](docs/product.md), [integration availability](docs/integrations.md), [travel API setup](docs/providers.md), [Sandbox bank setup](docs/bank.md), and [EVE setup](docs/eve.md).
+The [consumer delivery summary](docs/results/2026/11-19/consumer-completion.md) and [hosted release status](docs/results/2026/11-16/consumer-release-status.md) describe the earlier account-based edition. They do not verify the browser edition. The remaining records below are historical.
 
 Dependencies are locked for `npm ci`. The [dependency repair](docs/results/2026/11-14/dependency-review.md)
 upgrades Eve to0.88.1 with patched Undici8.12.3 and migrates the assistant to
@@ -76,7 +67,7 @@ unpublished trip. Fresh publishing access requires browser storage and Web Locks
 existing publishing access keeps its current key. Clearing browser data still
 loses that access. See the [management repair and proof limits](docs/results/2026/10-28/community-management.md).
 
-EVE needs model credentials and the Vercel Workflow runtime for durable hosted execution. The public trip directory and requests need `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. Missing integrations display explicit setup states. Never put provider secrets into browser environment variables.
+EVE needs model credentials and the Vercel Workflow runtime for durable hosted execution. Missing integrations display explicit setup states. Never put provider secrets into browser environment variables.
 
 Flight results show departure times in the origin airport's time zone and arrival
 times in the destination's, with the date and UTC offset visible. Scheduled times
