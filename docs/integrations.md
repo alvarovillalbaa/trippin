@@ -8,7 +8,7 @@ Verified against official provider documentation on 20 October 2026. Seed trips,
 | --- | --- | --- |
 | Map | Leaflet, OpenStreetMap public tiles, selected stops, external walking directions | Follow [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); attribution retained, no prefetch/offline bulk downloads. Switch to a commercial tile service before substantial traffic. |
 | Weather | Current temperature from Open-Meteo with visible unavailable state | [API documentation](https://open-meteo.com/en/docs); public endpoint is for noncommercial use. Use a commercial plan before monetization. |
-| Public trips | Redis-backed public directory, owner capability, private join requests, accept/decline API, unpublish API, bounded TTL/rate limits | Configure Upstash REST URL/token. No persistence or sent-request claim when unconfigured. [REST API](https://upstash.com/docs/redis/features/restapi). |
+| Itinerary snapshots | Browser-generated fragment links and file downloads | Anyone with the link can read the included itinerary. No public directory or join requests. |
 | EVE | Real framework integration and optional streaming assistant | See [EVE setup](eve.md). Disabled by default until explicitly enabled with model access. |
 | Airbnb | External search and manual reservation capture | [Approved software partners](https://www.airbnb.com/software-partners) and [API terms](https://www.airbnb.com/help/article/3418) do not establish open consumer inventory access. |
 | Booking.com | External search and saved stays | [Demand API prerequisites](https://developers.booking.com/demand/docs/getting-started/prerequisites): managed affiliate contract, token, affiliate ID. |
@@ -21,26 +21,6 @@ Verified against official provider documentation on 20 October 2026. Seed trips,
 | Bank expenses | Manual preferences, CSV import, optional Plaid Sandbox Link with aggregate preference preview | [Sandbox setup](bank.md). No production bank linking. Real accounts require consent-based Link, backend authorization, production/product approval, and geography-specific onboarding. Tokens and transactions are not persisted. |
 | Destination search | Public Open-Meteo city geocoding, explicit city selection | [Geocoding API](https://open-meteo.com/en/docs/geocoding-api) public endpoint is for noncommercial/prototype use; subscribe before commercial use. |
 
-## Community setup and privacy
+## Previously published plans
 
-Create an Upstash Redis database in your own account and set server-only `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. Redeploy. Public trip records deliberately omit expenses, booking references, companions, and saved booking URLs. Itinerary text is public when published; review it before publishing.
-
-Publishing creates an unguessable owner capability in localStorage; only its SHA-256 digest reaches Redis. The publishing browser can review requester contact information. It is not account authentication or identity verification. Clearing browser data loses host access; a general trip export does not preserve this capability. A production social network needs account recovery, reporting/moderation, stronger distributed abuse controls, and session-bound authorization before broader launch.
-
-Management labels and attempt outcomes use separate per-entry browser records;
-they contain no capability, expenses, bookings or requester contacts. Publication
-requires a saved recovery reference before POST. New attempts use distinct keys,
-and each acknowledgement updates only its own attempt. Unpublish cleanup captures
-confirmed records before DELETE and retains unknown or later attempts. Profile
-management works even when the private trip is absent from a restored workspace.
-Unknown outcomes may leave conservative management entries after an acknowledged
-unpublish; this does not prove a delayed server write cannot arrive later.
-
-First-use owner initialization uses an exclusive Web Lock around re-reading and
-writing the existing owner key. Browsers without that API cannot initialize fresh
-publishing access; an existing owner key continues to work. The lock is released
-before any network request. Capability format, API authorization and provider
-configuration are unchanged. Browser behavior and configured Redis acceptance
-remain unverified for this repair; see the [owning receipt](results/2026/10-28/community-management.md).
-
-Data expires after 90 days. Hosts can unpublish; the API deletes associated requests. Request contact information never appears in the public directory. Do not collect bank details, passports, payment cards, or sensitive personal data in introductions.
+[Before upgrading](browser-edition.md), resolve existing publications in the previous edition. Browser management records and private workspace backups are distinct. Historical publication behavior is recorded in the [management receipt](results/2026/10-28/community-management.md).

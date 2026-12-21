@@ -90,7 +90,7 @@ function harness({ user = null, storage = memory([[accounts.accountWorkspaceKey(
   const states = [], recoveries = [], errors = [], notices = [], pending = [], views = [], forms = [], downloads = [], urls = [], timers = [], captures = [];
   let id = 0, clicks = 0;
   const context = vm.createContext({ ...trip, ...accounts, Error, Uint8Array, Blob,
-    localStorage: storage, auth: { user }, key: accounts.accountWorkspaceKey(user), workspace: null,
+    localStorage: storage, browserUser: user, key: accounts.accountWorkspaceKey(user), workspace: null,
     recovery: null, recoveryArchiveCount: 0, renderAccountEpoch: 4,
     epoch: { current: 4 }, backupReadGeneration: { current: 0 }, working: { current: false },
     backup: { current: { click() { clicks++; } } }, navigator: { locks },
@@ -171,7 +171,7 @@ test('newer and empty file selections fence late recovery reads and retain the n
 test('an account epoch or newer navigation refuses a late recovery choice', async () => {
   for (const supersede of ['account', 'navigation']) {
     const h = harness({ user: alice }), file = delayedFile(), reading = h.read(file);
-    if (supersede === 'account') { h.context.epoch.current++; h.context.auth = { user: bob }; }
+    if (supersede === 'account') { h.context.epoch.current++; h.context.browserUser = bob; }
     else h.action('showForm')('trip');
     file.finish(); await reading.done;
     assert.equal(h.context.recovery, null); assert.equal(h.states.length, 0); assert.equal(h.storage.writes.length, 0);
@@ -205,7 +205,7 @@ test('explicit confirmation waits for its namespace lock and guards duplicate, c
 test('an account switch while waiting for the lock refuses every write and late UI install', async () => {
   const locks = deferredLocks(), h = harness({ user: alice, locks }); await h.stage();
   const confirmation = h.action('confirmRecovery')(), previousErrors = h.errors.length;
-  h.context.epoch.current++; h.context.auth = { user: bob }; h.context.key = accounts.accountWorkspaceKey(bob);
+  h.context.epoch.current++; h.context.browserUser = bob; h.context.key = accounts.accountWorkspaceKey(bob);
   locks.calls[0].release(); await confirmation;
   assert.equal(h.storage.writes.length, 0); assert.equal(h.states.length, 0); assert.equal(h.notices.length, 0);
   assert.equal(h.errors.length, previousErrors); assert.deepEqual(h.views, []); assert.deepEqual(h.pending, [true]);
@@ -316,7 +316,7 @@ test('selected-original downloads retain the captured source and refuse stale ch
   h.action('downloadSelectedRecovery')(); assert.equal(JSON.parse(await h.urls[0].text()).raw, corrupt);
   h.context.working.current = true; h.action('downloadSelectedRecovery')(); h.context.working.current = false;
   h.context.backupReadGeneration.current++; h.action('downloadSelectedRecovery')(); h.context.backupReadGeneration.current--;
-  h.context.auth = { user: bob }; h.action('downloadSelectedRecovery')(); h.context.auth = { user: alice };
+  h.context.browserUser = bob; h.action('downloadSelectedRecovery')(); h.context.browserUser = alice;
   h.context.epoch.current++; h.action('downloadSelectedRecovery')();
   assert.equal(h.urls.length, 1); assert.equal(h.storage.writes.length, 0);
 });

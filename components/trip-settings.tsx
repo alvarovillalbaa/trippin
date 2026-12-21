@@ -54,7 +54,7 @@ export default function TripSettings({trip,onSave,onDelete,canDelete,busy=false,
 
   function remove(){
     setError('');
-    if(published){setError('Unpublish this trip before deleting it from this browser.');return}
+    if(published){setError('Unpublish this trip in the previous edition before deleting this copy.');return}
     if(!canDelete){setError('Review public plans in Your profile before removing your last private trip.');return}
     if(!deleteConfirmed){setError('Confirm that you want to delete this trip from this browser.');return}
     try{onDelete()}catch(caught){setError(caught instanceof Error?caught.message:'This trip could not be deleted. Please try again.')}
@@ -79,12 +79,12 @@ export default function TripSettings({trip,onSave,onDelete,canDelete,busy=false,
           <span>Remove these {removedDays.length} {removedDays.length===1?'day':'days'} and {removedActivityCount} {removedActivityCount===1?'activity':'activities'} when I save.</span>
         </label>}
       </div>}
-      {published&&<p className="form-note">These edits update your saved trip. Publish it again to update the public plan.</p>}
+      {published&&<p className="form-note">These edits update your saved trip. Any older public copy remains unchanged.</p>}
       <button className="primary" type="submit" disabled={busy}>{busy?'Applying…':'Save trip'} <Check size={16}/></button>
     </form>
     <section className="dialog-form" style={{borderTop:'1px solid #dfe5d6',paddingTop:20}} aria-label="Delete trip">
       <h3>Delete this trip</h3>
-      {published?<p className="form-note">Unpublish this trip before deleting it. This keeps its public plan and join requests from being left behind.</p>
+      {published?<p className="form-note">Unpublish this trip in the previous edition first. This browser retains its original publishing record.</p>
         :!canDelete?<p className="form-note">Review public plans in Your profile before removing your last private trip. Their management entries need to stay accessible.</p>
         :<>
           <p className="form-note">This removes its itinerary, reservations, and recorded expenses from this browser. Export a backup first if you want to keep a copy.</p>
