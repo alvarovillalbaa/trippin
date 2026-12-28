@@ -8,7 +8,7 @@ import NewTripForm from './new-trip-form';
 import { accountWorkspaceKey, readAccountWorkspace, saveAccountWorkspace, restoreAccountWorkspace,
   captureAccountWorkspaceRecovery, recoverAccountWorkspace, accountWorkspaceRecoveryArchives,
   type AccountUser, type AccountWorkspaceRecoveryTicket } from '@/lib/account-workspace';
-import { initialWorkspace, importSharedPlan, parseWorkspaceBackup, MAX_BACKUP_FILE_BYTES, makeId, formatDate } from '@/lib/trip';
+import { initialWorkspace, importSharedPlan, exportWorkspaceBackup, parseWorkspaceBackup, MAX_BACKUP_FILE_BYTES, makeId, formatDate } from '@/lib/trip';
 import type { Trip, WorkspaceState } from '@/lib/types';
 
 type EntryForm = 'trip';
@@ -76,10 +76,26 @@ export default function TravelApp() {
     try { saveAccountWorkspace(localStorage, browserUser, next); setWorkspace(next); setSharedPlan(undefined); setForm(null); setInTrip(true); setError(''); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Your first trip could not be saved. Please keep this page open.'); }
   }
-  function downloadRecoveryJSON(value: object) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(value)], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'trippin-storage-recovery.json';
+  function downloadJSON(value: string | object, filename = 'trippin-storage-recovery.json') {
+    const raw = typeof value === 'string' ? value : JSON.stringify(value);
+    const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = filename;
     try { link.click(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  function exportSavedTrips() {
+    if (working.current || renderAccountEpoch !== epoch.current) return;
+    try {
+      const current = readAccountWorkspace(localStorage, browserUser);
+      if (!current.trips.length) throw new Error('There are no saved trips to export in this space.');
+      const backup = exportWorkspaceBackup(current);
+      downloadJSON(backup.serialized, backup.withinWorkspaceLimit ? 'trippin-backup.json' : 'trippin-recovery.json');
+      setError('');
+      if (!backup.withinWorkspaceLimit) {
+        setNotice('Keep the recovery archive. It needs repair or a smaller workspace before restoring as a whole.');
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Your saved trips could not be exported.');
+    }
   }
   function downloadSavedData() {
     if (working.current || renderAccountEpoch !== epoch.current) return;
@@ -89,7 +105,7 @@ export default function TravelApp() {
       const raw = sourceKey === targetKey ? current : localStorage.getItem(sourceKey);
       if (raw === null) throw new Error('There is no saved data in this space.');
       // JSON preserves malformed UTF-16 strings that a raw Blob would replace.
-      downloadRecoveryJSON({ version: 1, kind: 'trippin.storage-recovery', sourceKey, raw });
+      downloadJSON({ version: 1, kind: 'trippin.storage-recovery', sourceKey, raw });
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Browser storage could not be read.'); }
   }
   function downloadRecoveryArchives() {
@@ -97,7 +113,7 @@ export default function TravelApp() {
     try {
       const archives = accountWorkspaceRecoveryArchives(localStorage, browserUser);
       if (!archives.length) throw new Error('There are no original recovery archives in this space.');
-      downloadRecoveryJSON({ version: 1, kind: 'trippin.storage-recovery-collection', archives });
+      downloadJSON({ version: 1, kind: 'trippin.storage-recovery-collection', archives });
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Recovery archives could not be read.'); }
   }
   function cancelRecovery() {
@@ -108,7 +124,7 @@ export default function TravelApp() {
   function downloadSelectedRecovery() {
     if (working.current || !recovery || recovery.generation !== epoch.current || recovery.read !== backupReadGeneration.current
       || recovery.ticket.targetKey !== accountWorkspaceKey(browserUser)) return;
-    try { downloadRecoveryJSON({ version: 1, kind: 'trippin.storage-recovery', sourceKey: recovery.ticket.sourceKey, raw: recovery.ticket.sourceRaw }); }
+    try { downloadJSON({ version: 1, kind: 'trippin.storage-recovery', sourceKey: recovery.ticket.sourceKey, raw: recovery.ticket.sourceRaw }); }
     catch { setError('The original archive could not be downloaded. Keep this page open and try again.'); }
   }
   async function confirmRecovery() {
@@ -156,7 +172,9 @@ export default function TravelApp() {
           {!!workspace?.trips.length && <div className="home-trip-grid">{workspace.trips.map(trip => <button type="button" key={trip.id} disabled={pending} onClick={() => openSavedTrip(trip)}><img src={trip.image} alt="" loading="lazy" decoding="async"/><span><strong>{trip.title}</strong><small>{trip.city}, {trip.country}</small><small><time dateTime={trip.startDate}>{formatDate(trip.startDate, { day: 'numeric', month: 'short', year: 'numeric' })}</time> — <time dateTime={trip.endDate}>{formatDate(trip.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}</time></small></span><ArrowUpRight size={18} aria-hidden="true"/></button>)}</div>}
           {workspace && workspace.trips.length >= 40 && <p className="form-note">You have 40 saved trips in this space. Export a backup before removing a trip to make room.</p>}
           {recoveryArchiveCount > 0 && <button className="text-button" disabled={pending} onClick={downloadRecoveryArchives}>Download original recovery archives</button>}
-          <button className="text-button" disabled={pending} onClick={() => { if (working.current) return; backupReadGeneration.current++; setRecovery(null); backup.current?.click(); }}>Restore your own backup</button>
+          {hasTrips && <button className="text-button" disabled={pending} onClick={exportSavedTrips}>Export current trips</button>}
+          <button className="text-button" disabled={pending} aria-describedby={hasTrips ? 'backup-replaces-trips' : undefined} onClick={() => { if (working.current) return; backupReadGeneration.current++; setRecovery(null); backup.current?.click(); }}>Restore your own backup</button>
+          {hasTrips && <p id="backup-replaces-trips" className="form-note">Restoring replaces the trips in this browser space. Export your current trips first if you want to keep them.</p>}
           <input hidden ref={backup} type="file" disabled={pending} accept="application/json,.json" onChange={async event => {
             if (working.current) return;
             const input = event.currentTarget, file = input.files?.[0], generation = epoch.current, read = ++backupReadGeneration.current;

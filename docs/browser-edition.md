@@ -12,7 +12,7 @@ Product decision of 21 December 2026. A user can retain several trips and work o
 ## Transition before release
 
 1. Preserve [the previous release](https://github.com/alvarovillalbaa/trippin/tree/9ab06abe8b1bd8c3ae0f5c107bd862ce03db848d) for rollback. Keep the same origin when upgrading to retain browser storage. A different domain, protocol, browser profile or device needs an explicit backup transfer.
-2. On each device, open the former account and export its trips before switching. Keep a separate backup of existing guest trips. Restore only a deliberately chosen backup. A restore replaces the selected local workspace. Never enumerate and import other users' saved namespaces on a shared device.
+2. On each device, open the former account and export its trips before switching. In the browser edition, use **Export current trips** in **Your trips** to save an existing guest workspace before restoring a different backup. Restoring replaces the selected browser space. Keep the two backup files separately and restore only the one you choose. On shared devices, use backups you exported from your own account.
 3. Review previously published plans and outstanding requests in the previous edition. Confirm unpublishing there first. Resolve uncertain outcomes before retiring the service. Original access records stay local, separate from a backup. This edition preserves those records and blocks unsafe deletion of previously published trips. It cannot revoke older publications.
 4. Sign out of the old edition before retiring account access. Check that exported backups reopen with matching itinerary, reservations and costs. Preserve a recovery path for previous users until the transition is confirmed.
 

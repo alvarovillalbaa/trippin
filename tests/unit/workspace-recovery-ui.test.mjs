@@ -20,7 +20,7 @@ const ast = ts.createSourceFile('travel-app.tsx', source, ts.ScriptTarget.Latest
 assert.equal(ast.parseDiagnostics.length, 0);
 const component = ast.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'TravelApp');
 assert.ok(component?.body);
-const functionNames = ['load', 'showForm', 'openSavedTrip', 'downloadRecoveryJSON', 'downloadSavedData',
+const functionNames = ['load', 'showForm', 'openSavedTrip', 'downloadJSON', 'downloadSavedData',
   'downloadRecoveryArchives', 'cancelRecovery', 'downloadSelectedRecovery', 'confirmRecovery'];
 const functions = new Map(component.body.statements.filter(ts.isFunctionDeclaration)
   .filter(node => functionNames.includes(node.name?.text)).map(node => [node.name.text, node]));

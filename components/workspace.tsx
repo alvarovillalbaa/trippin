@@ -691,8 +691,9 @@ export default function Workspace({initialState,storageKey,onHome,restoring,onEm
 <button className="secondary" onClick={()=>exportBackup()}>
 <Download size={15}/>Export backup</button>
 </div>
-<button className="text-button" onClick={()=>backupInput.current?.click()}>
+<button className="text-button" aria-describedby="profile-backup-warning" onClick={()=>backupInput.current?.click()}>
 <Upload size={14}/>Restore a Trippin backup</button>
+<p id="profile-backup-warning" className="form-note">Restoring replaces the trips in this browser space. Export a backup first if you want to keep them.</p>
 <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={async e=>{const input=e.currentTarget,file=input.files?.[0],generation=++backupReadGeneration.current;if(!file)return;try{if(file.size>MAX_BACKUP_FILE_BYTES)throw new Error('Choose a backup of 16 MiB or smaller. Your current trips are unchanged.');const bytes=new Uint8Array(await file.arrayBuffer());if(generation!==backupReadGeneration.current)return;const restored=parseWorkspaceBackup(bytes);const retained=preserveManagement([...workspaceRef.current.workspace.trips,...restored.trips]);if(restored.trips.length===0&&retained.length)throw new Error('Review public plans in your profile before restoring an empty travel space.');if(persistWorkspace(restored,serialized=>{localStorage.setItem(storageKey,serialized);if(localStorage.getItem(storageKey)!==serialized)throw new Error('Save readback failed.')})!=='saved')throw new Error('The backup could not be saved in this browser. Your current trips are unchanged; keep the backup file.');close();pendingPlan.current=null;if(restored.trips.length===0){onEmpty(restored);return}setState(restored);setDayIndex(0);setSelected(null);notify('Backup restored and saved in this browser.')}catch(e){if(generation===backupReadGeneration.current)notify(e instanceof Error?e.message:'This is not a valid Trippin backup. Your current trips are unchanged.')}finally{if(generation===backupReadGeneration.current)input.value=''}}}/>
 </div>}
     </main>
