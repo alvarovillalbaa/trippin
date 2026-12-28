@@ -1,6 +1,10 @@
 # Tests and verification boundaries
 
-Last updated: 2026-11-19
+## Browser edition · 21 December 2026
+
+Run `node --test tests/unit/browser-edition.test.mjs tests/unit/travel-entry.test.mjs tests/shared-plan.test.mjs` with Node 24. With project dependencies installed, also run the navigation, recovery, save-guard and editor callback suites below. Old account and community callback tests remain as `*.historical.mjs` beside their former paths for the [pre-transition source](https://github.com/alvarovillalbaa/trippin/tree/9ab06abe8b1bd8c3ae0f5c107bd862ce03db848d). They are outside current test discovery. Preserve their original results. See [the browser edition](../docs/browser-edition.md) for the new acceptance scope.
+
+## Previous edition · 19 November 2026
 
 The [consumer release status](../docs/results/2026/11-16/consumer-release-status.md)
 owns the current proof and publication snapshot. The latest confirmation/recovery
@@ -42,12 +46,10 @@ source and dependencies; no browser, provider, account or server is started:
 ```sh
 node --test tests/unit/travel-entry.test.mjs
 node --test tests/unit/travel-backup-ui.test.mjs tests/workspace-backup-ui.test.mjs
-node --test tests/unit/account-recovery-ui.test.mjs
 node --test tests/unit/trip-costs.test.mjs tests/unit/trip-settings.test.mjs \
   tests/unit/new-trip-dates.test.mjs tests/unit/travel-navigation.test.mjs
 node --test tests/unit/corrupt-workspace-recovery.test.mjs \
-  tests/unit/workspace-recovery-ui.test.mjs tests/unit/travel-backup-ui.test.mjs \
-  tests/unit/account-confirmation-return.test.mjs
+  tests/unit/workspace-recovery-ui.test.mjs tests/unit/travel-backup-ui.test.mjs
 ```
 
 Manual actions run through the real reducer against the latest queued state;
@@ -100,7 +102,7 @@ durable writes before handoff, explicit unsaved departure, latest-memory exports
 file-read cancellation and unsupported-draft refusal. A mocked unload event is
 not proof that a real browser will display a prompt or preserve mobile state.
 
-`unit/auth-route.test.mjs` executes the actual server handler with authored
+`unit/auth-route.historical.mjs` previously executed the actual server handler with authored
 provider responses. Run it only within an explicitly authorized backend-test
 scope; it does not qualify Supabase, JWT verification or delivered email.
 Temporary QA workflows, budgets and accepted identities remain retired; do not

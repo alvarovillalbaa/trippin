@@ -41,7 +41,7 @@ function compile(expression) {
 const script = compile(matches[0].getText(parsed));
 const component = parsed.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === 'TravelApp');
 const navigation = new Map(component.body.statements.filter(ts.isFunctionDeclaration)
-  .filter(node => ['showForm', 'openSavedTrip', 'enter', 'create'].includes(node.name?.text))
+  .filter(node => ['showForm', 'openSavedTrip', 'enter', 'create', 'exportSavedTrips'].includes(node.name?.text))
   .map(node => [node.name.text, compile(node.getText(parsed))]));
 function plan(name) {
   const value = legacyWorkspace();
@@ -49,32 +49,89 @@ function plan(name) {
   return value;
 }
 function file(value) {
-  const bytes = new TextEncoder().encode(trip.serializeWorkspace(value));
+  return backupFile(trip.serializeWorkspace(value));
+}
+function backupFile(serialized) {
+  const bytes = new TextEncoder().encode(serialized);
   let resolve, reject;
   const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
   return { size: bytes.byteLength, arrayBuffer: () => promise,
     finish: () => resolve(bytes.slice().buffer), fail: () => reject(new Error('Authored delayed read failure')) };
 }
 function harness(initial = trip.initialWorkspace()) {
-  const values = new Map(), writes = [], states = [], errors = [], views = [], forms = [];
+  const values = new Map(), writes = [], reads = [], downloads = [], states = [], errors = [], views = [], forms = [];
   const storage = { get length() { return values.size; }, key: index => [...values.keys()][index] ?? null,
-    getItem: key => values.get(key) ?? null, setItem: (key, value) => { writes.push({ key, value }); values.set(key, value); },
+    getItem: key => { reads.push(key); return values.get(key) ?? null; },
+    setItem: (key, value) => { writes.push({ key, value }); values.set(key, value); },
     removeItem: key => values.delete(key) };
   accounts.saveAccountWorkspace(storage, null, initial); writes.length = 0;
-  const scope = { ...trip, ...accounts, localStorage: storage, auth: { user: null }, workspace: initial,
-    epoch: { current: 0 }, backupReadGeneration: { current: 0 },
+  const scope = { ...trip, ...accounts, localStorage: storage, browserUser: null, workspace: initial,
+    epoch: { current: 0 }, renderAccountEpoch: 0, backupReadGeneration: { current: 0 },
     working: { current: false }, Uint8Array, Error,
     setWorkspace: value => { states.push(value); scope.workspace = value; }, setInTrip: value => views.push(value),
     setForm: value => forms.push(value), setSharedPlan() {}, setRecovery() {},
     load: user => { const value = accounts.readAccountWorkspace(storage, user); scope.setWorkspace(value); return value; },
-    setError: value => errors.push(value), module: { exports: {} },
+    downloadJSON: (serialized, filename) => downloads.push({ serialized, filename }),
+    setNotice() {}, setError: value => errors.push(value), module: { exports: {} },
     fetch() { throw new Error('Network is forbidden in this frontend check.'); } };
   const context = vm.createContext(scope); script.runInContext(context);
   const restore = context.module.exports, actions = {};
   for (const [name, driver] of navigation) { driver.runInContext(context); actions[name] = context.module.exports; }
-  return { scope, storage, writes, states, errors, views, forms, actions,
+  return { scope, storage, writes, reads, downloads, states, errors, views, forms, actions,
     read(value, input = { files: value ? [value] : [], value: 'selected' }) { return { input, done: restore({ currentTarget: input }) }; } };
 }
+
+test('a guest backup and a former account backup restore separately without reading or changing account data', async () => {
+  const guest = plan('Existing guest trips');
+  guest.trips.forEach(item => { item.isPublic = false; });
+  const h = harness(guest);
+  const owner = { id: '00000000-0000-4000-8000-000000000001', email: 'owner@example.invalid', name: 'Authored owner' };
+  const other = { ...owner, id: '00000000-0000-4000-8000-000000000002' };
+  const earlier = plan('Earlier account trips');
+  earlier.trips.forEach(item => { item.isPublic = false; });
+  const privateTrip = earlier.trips[0];
+  privateTrip.bookings = [{
+    id: 'test-booking', type: 'stay', status: 'reserved', source: 'custom',
+    title: 'Synthetic reservation', reference: 'OWN-AUTHORED-REFERENCE',
+    cost: 80, date: privateTrip.startDate,
+  }];
+  privateTrip.expenses = [{
+    id: 'test-expense', title: 'Synthetic expense', category: 'food', amount: 13,
+    date: privateTrip.startDate,
+  }];
+  earlier.selectedTripId = earlier.trips.at(-1).id;
+  accounts.saveAccountWorkspace(h.storage, owner, earlier);
+  accounts.saveAccountWorkspace(h.storage, other, plan('Unrelated account'));
+  const ownerKey = accounts.accountWorkspaceKey(owner), otherKey = accounts.accountWorkspaceKey(other);
+  const ownerBytes = h.storage.getItem(ownerKey), otherBytes = h.storage.getItem(otherKey);
+  const oldExport = trip.exportWorkspaceBackup(accounts.readAccountWorkspace(h.storage, owner));
+  h.reads.length = 0;
+  h.writes.length = 0;
+
+  h.actions.exportSavedTrips();
+  assert.equal(h.downloads[0].filename, 'trippin-backup.json');
+  assert.deepEqual(JSON.parse(h.downloads[0].serialized), guest);
+  assert.deepEqual(h.writes, []);
+
+  const imported = backupFile(oldExport.serialized);
+  const restore = h.read(imported);
+  imported.finish();
+  await restore.done;
+  const afterImport = accounts.readAccountWorkspace(h.storage, null);
+  assert.deepEqual(afterImport, earlier);
+  assert.equal(afterImport.selectedTripId, earlier.selectedTripId);
+  assert.deepEqual(trip.getTripCost(afterImport.trips[0], afterImport.profile), trip.getTripCost(privateTrip, earlier.profile));
+
+  const exportedGuest = backupFile(h.downloads[0].serialized);
+  const reverse = h.read(exportedGuest);
+  exportedGuest.finish();
+  await reverse.done;
+  assert.deepEqual(accounts.readAccountWorkspace(h.storage, null), guest);
+  assert.deepEqual(h.writes.map(write => write.key), [accounts.accountWorkspaceKey(null), accounts.accountWorkspaceKey(null)]);
+  assert.equal(h.reads.includes(ownerKey) || h.reads.includes(otherKey), false);
+  assert.equal(h.storage.getItem(ownerKey), ownerBytes);
+  assert.equal(h.storage.getItem(otherKey), otherBytes);
+});
 
 test('a slower earlier backup cannot overwrite the latest selected backup', async () => {
   const h = harness(), a = file(plan('Older selection')), b = file(plan('Latest selection'));
@@ -104,7 +161,7 @@ test('an existing account epoch change refuses a late read before any write', as
   assert.equal(h.writes.length, 0); assert.equal(h.states.length, 0);
 });
 
-for (const form of ['trip', 'login', 'signup']) test(`opening the ${form} form cancels a late backup without replacing its draft`, async () => {
+for (const form of ['trip']) test(`opening the ${form} form cancels a late backup without replacing its draft`, async () => {
   const h = harness(), a = file(plan('Superseded backup')), first = h.read(a);
   h.actions.showForm(form); a.finish(); await first.done;
   assert.equal(h.writes.length, 0); assert.equal(h.states.length, 0);

@@ -1,8 +1,12 @@
 # Product contract
 
-Last updated: 2026-11-19
+Last updated: 2026-12-21
 
-## Current consumer iteration
+## Browser edition
+
+The [browser edition](browser-edition.md) supersedes the earlier account, public directory and join-request requirements. A user opens one trip at a time from the trips saved locally in their current browser. No sign-in or trip database is required. Preserve valid guest and v1 plans, independent legacy account namespaces, explicit backup import and verified recovery. Only link snapshots and downloaded copies are shared. The records below describe earlier releases.
+
+## Previous consumer iteration
 
 The [14 November GEN-3659 request](https://app.notion.com/p/418a1ee8bd0680c99343ea23eb42d0dd) supersedes the sample-first entry and three-column visual direction below. Fresh users see a consumer landing page, register/login actions and an empty profile/trip list. Planning without an account remains an explicit device-local option. Accounts use server-verified Supabase Auth sessions; their browser workspaces and public-plan capabilities have separate namespaces. The isolated application passed its authored-provider acceptance, and the dedicated provider separately passed real signup, email confirmation and session qualification. Production Auth variables and the [production return configuration](results/2026/11-16/consumer-release-status.md#provider-and-auth-configuration) are verified. The consumer edition is published through PR3; real-provider hosted API checks and [desktop/narrow native sessions](results/2026/11-18/hosted-auth-sessions.md) pass. [Fresh native signup and controlled first-click return](results/2026/11-19/hosted-auth-confirmation.md) now pass with complete redirect interception and confirmed own-session cleanup. See [account setup](accounts.md) for current boundaries.
 

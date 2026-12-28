@@ -1,4 +1,6 @@
-# Accounts and device-local trips
+# Accounts and device-local trips (historical)
+
+The [browser edition](browser-edition.md) no longer uses this integration. Keep the following record for export, recovery and rollback of existing installations.
 
 Last updated: 2026-11-19
 
