@@ -89,3 +89,5 @@ and narrow touch-emulated journeys for saved completion, country/event badges
 and actual PNG downloads. Two completed stops at the same place count once.
 The retained exports show four days, two places and three moments after the
 sample event is completed. Undo and reload restore the original private sample.
+
+[References](REFERENCES.md) · [Sources](SOURCES.md) · [Evidence limits](GAPS.md)
