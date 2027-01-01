@@ -4,6 +4,28 @@
 > **Project family:** [Web & Creative Apps](https://github.com/alvarovillalbaa#web-and-creative-apps) · **Area:** Travel
 <!-- project-family:end -->
 
+**Know what a trip costs before you add a day.** Change a daily allowance and see its effect on the whole trip.
+
+[Interactive example](docs/launch/index.html) · [Watch 30 seconds](docs/launch/demo.mp4) · [Five workflows](docs/launch/use-cases.md) · [Implementation notes](docs/product.md) · [Contribute](CONTRIBUTING.md) · [License](LICENSE)
+
+[![trippin offline example showing weekend by rail](docs/launch/preview.png)](docs/launch/demo.mp4)
+
+### Try the example
+
+Download [index.html](docs/launch/index.html) with **Download raw file** and open it locally. Select **Weekend by rail**, then set **Daily allowance** to **+ €10 per day**. An extra €10 per day adds €20 across the weekend. Save the example as JSON to inspect the inputs and result. The film shows this standalone example. No login, installation or API key is required.
+
+Illustrative budgets in euros. This local calculator makes no bookings and saves no trip.
+
+### Get started
+
+Use Node 24 from a clean checkout. The command starts the development app. Follow [account setup](docs/accounts.md) for connected features. Use the portable calculator below without an account.
+
+```sh
+npm ci && npm run dev
+```
+
+## Project reference
+
 Last updated: 2026-11-19
 
 A flexible travel workspace for the days you have, and the things you stumble into.
